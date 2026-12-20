@@ -6,26 +6,88 @@ on:
       - "v*.*.*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
+            platform: windows_amd64
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-latest
+            platform: linux_amd64
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+            platform: linux_arm64
+          - target: aarch64-apple-darwin
+            runner: macos-latest
+            platform: darwin_arm64
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      PLATFORM: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
+      - name: Check that the tag matches the version in Cargo.toml
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
+            exit 1
+          fi
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustup target add "$TARGET"
 
       - name: Run tests
-        run: go test ./...
+        run: cargo test --locked --target "$TARGET"
 
-      - uses: goreleaser/goreleaser-action@v6
+      - name: Build
+        run: cargo build --release --locked --target "$TARGET"
+
+      - name: Package
+        run: |
+          mkdir dist
+          name="passgen_${GITHUB_REF_NAME#v}_${PLATFORM}"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp "target/$TARGET/release/passgen.exe" README.md CREDITS dist/
+            (cd dist && 7z a "$name.zip" passgen.exe README.md CREDITS)
+          else
+            cp "target/$TARGET/release/passgen" README.md CREDITS dist/
+            tar -czf "dist/$name.tar.gz" -C dist passgen README.md CREDITS
+          fi
+
+      - uses: actions/upload-artifact@v4
         with:
-          version: "~> v2"
-          args: release --clean
+          name: ${{ matrix.platform }}
+          path: dist/passgen_*
+          if-no-files-found: error
+
+  release:
+    name: Create draft release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create draft release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --generate-notes --title "$GITHUB_REF_NAME"

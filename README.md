@@ -2,11 +2,11 @@
 
 A cross-platform CLI tool for generating cryptographically secure random passwords and unique IDs.
 
-- Passwords are generated using the OS-provided CSPRNG (`crypto/rand`)
+- Passwords are generated using the OS-provided CSPRNG
 - Each character group (lowercase, uppercase, digits, symbols) is guaranteed to appear at least once
 - Strength evaluated by entropy (bits) based on RFC 4086 and NIST SP 800-63B
 - Single binary, no runtime dependencies
-- Supports Windows / macOS / Linux
+- Supports Windows (x86_64) / macOS (Apple Silicon) / Linux (x86_64, arm64)
 
 ## Why did you create this?
 
@@ -20,10 +20,10 @@ Download the latest binary from the [Releases](../../releases) page.
 
 ### Build from source
 
+Requires a [Rust](https://www.rust-lang.org/tools/install) toolchain.
+
 ```sh
-git clone https://github.com/kawana77b/passgen.git
-cd passgen
-make install
+cargo install --locked --git https://github.com/kawana77b/passgen.git
 ```
 
 ## Usage
@@ -61,7 +61,7 @@ passgen -c
 ```
 
 > [!NOTE]
-> On Linux, `xclip` or `xsel` must be installed for clipboard support.
+> On Linux, `wl-clipboard` (Wayland), `xclip` or `xsel` must be installed for clipboard support.
 
 #### Flags
 
@@ -108,7 +108,7 @@ passgen check "myPassword123!"
 {
   "password": "myPassword123!",
   "length": 14,
-  "entropy_bits": 91.76,
+  "entropy_bits": 88.49,
   "level": "very strong"
 }
 ```
@@ -151,3 +151,32 @@ passgen uid v4 -n 5
 | `--count` | `-n`  | `10`    | Number of IDs to generate |
 
 ---
+
+### Shell completion
+
+```sh
+# bash, elvish, fish, powershell, zsh
+passgen completion bash
+```
+
+---
+
+## Development
+
+Open the repository in the Dev Container, which provides Rust and [just](https://just.systems/).
+
+```sh
+just          # list available recipes
+just build    # build the debug binary
+just test     # run tests
+just lint     # check formatting and run clippy
+just release  # build the size-optimized release binary
+```
+
+After changing dependencies, regenerate `CREDITS` with `just credits` (run `just setup` once to install the required tool).
+
+### Release
+
+1. Update `version` in `Cargo.toml` and run `just build` to update `Cargo.lock`.
+2. Commit, then push a matching tag such as `v0.1.0`.
+3. GitHub Actions builds the binaries and creates a draft release. Review and publish it.
