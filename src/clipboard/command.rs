@@ -1,16 +1,13 @@
+//! Clipboard access through external commands (macOS, Linux and other Unix systems).
+
 use std::error::Error;
+use std::io::{self, ErrorKind, Write};
+use std::process::{Command, ExitStatus, Stdio};
 
-/// Copies `text` to the system clipboard.
-#[cfg(windows)]
+/// Copies `text` to the clipboard by piping it to the first installed clipboard command.
+///
+/// Returns an error if no command is installed, or if the command fails.
 pub fn write(text: &str) -> Result<(), Box<dyn Error>> {
-    clipboard_win::set_clipboard_string(text).map_err(|e| e.to_string().into())
-}
-
-/// Copies `text` to the system clipboard.
-#[cfg(not(windows))]
-pub fn write(text: &str) -> Result<(), Box<dyn Error>> {
-    use std::io::ErrorKind;
-
     for command in commands() {
         match pipe_to(command, text) {
             // Not installed: try the next one.
@@ -30,7 +27,7 @@ fn commands() -> Vec<&'static [&'static str]> {
 }
 
 /// Clipboard commands in order of preference.
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(target_os = "macos"))]
 fn commands() -> Vec<&'static [&'static str]> {
     let mut commands: Vec<&'static [&'static str]> = Vec::new();
     if std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty()) {
@@ -43,11 +40,7 @@ fn commands() -> Vec<&'static [&'static str]> {
     commands
 }
 
-#[cfg(not(windows))]
-fn pipe_to(command: &[&str], text: &str) -> std::io::Result<std::process::ExitStatus> {
-    use std::io::Write;
-    use std::process::{Command, Stdio};
-
+fn pipe_to(command: &[&str], text: &str) -> io::Result<ExitStatus> {
     let mut child = Command::new(command[0])
         .args(&command[1..])
         .stdin(Stdio::piped())

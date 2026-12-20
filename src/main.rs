@@ -1,5 +1,5 @@
-mod cli;
 mod clipboard;
+mod cmd;
 mod generator;
 mod random;
 mod strength;
@@ -11,7 +11,7 @@ use std::process::ExitCode;
 use clap::Parser;
 
 fn main() -> ExitCode {
-    let cli = match cli::Cli::try_parse() {
+    let cli = match cmd::Cli::try_parse() {
         Ok(cli) => cli,
         Err(err) => {
             let _ = err.print();
