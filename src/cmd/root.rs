@@ -1,10 +1,13 @@
 use std::io::Write;
 
-use clap::{ArgAction, Args, Parser, Subcommand};
+use clap::{ArgAction, Args, Parser, Subcommand, value_parser};
 
-use super::{Result, check, completion, ensure_count, list_rules, uid};
+use super::{MAX_COUNT, Result, check, completion, list_rules, uid};
 use crate::generator::{self, Config, Rule, SymbolSet};
 use crate::{clipboard, strength};
+
+/// Largest accepted password length.
+const MAX_LENGTH: i64 = 1024;
 
 const ABOUT: &str = "\
 passgen generates cryptographically secure random passwords using
@@ -50,9 +53,9 @@ pub struct Cli {
 
 #[derive(Args)]
 struct GenerateArgs {
-    /// Password length
-    #[arg(short, long, default_value_t = 16)]
-    length: usize,
+    /// Password length (1-1024)
+    #[arg(short, long, default_value_t = 16, value_parser = value_parser!(u32).range(1..=MAX_LENGTH))]
+    length: u32,
 
     /// Generation rule
     #[arg(short, long, value_enum, default_value_t = Rule::Full)]
@@ -68,9 +71,9 @@ struct GenerateArgs {
     )]
     symbol_set: SymbolSet,
 
-    /// Number of passwords to generate
-    #[arg(short = 'n', long, default_value_t = 10)]
-    count: usize,
+    /// Number of passwords to generate (1-100000)
+    #[arg(short = 'n', long, default_value_t = 10, value_parser = value_parser!(u32).range(1..=MAX_COUNT))]
+    count: u32,
 
     /// Show entropy-based strength level next to each password
     #[arg(short = 'S', long)]
@@ -106,16 +109,11 @@ impl Cli {
 }
 
 fn generate(args: &GenerateArgs, out: &mut impl Write) -> Result<()> {
-    if args.length < 1 {
-        return Err("length must be at least 1".into());
-    }
-    ensure_count(args.count)?;
-
     let mut passwords = generator::generate_n(&Config {
-        length: args.length,
+        length: args.length as usize,
         rule: args.rule,
         symbol_set: args.symbol_set,
-        count: args.count,
+        count: args.count as usize,
     })?;
     passwords.sort_by(|a, b| strength::entropy(b).total_cmp(&strength::entropy(a)));
 
@@ -129,9 +127,8 @@ fn generate(args: &GenerateArgs, out: &mut impl Write) -> Result<()> {
 
     if args.clip {
         out.flush()?;
-        let strongest = &passwords[0];
-        clipboard::write(strongest).map_err(|e| format!("clipboard: {e}"))?;
-        eprintln!("copied to clipboard: {strongest}");
+        clipboard::write(&passwords[0]).map_err(|e| format!("clipboard: {e}"))?;
+        eprintln!("copied the strongest password to the clipboard");
     }
     Ok(())
 }

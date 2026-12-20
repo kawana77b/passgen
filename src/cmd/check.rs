@@ -1,4 +1,4 @@
-use std::io::Write;
+use std::io::{self, BufRead, IsTerminal, Write};
 
 use clap::Args;
 
@@ -8,27 +8,49 @@ use crate::strength;
 const EXAMPLES: &str = "\
 Examples:
   passgen check \"myPassword123!\"
-  passgen check \"correct-horse-battery\"";
+  passgen check \"correct-horse-battery\"
+  passgen check < password.txt     # keeps the password out of the shell history";
 
 /// Check the entropy and strength level of a password
 #[derive(Args)]
 #[command(after_help = EXAMPLES)]
 pub struct CheckArgs {
-    password: String,
+    /// Password to check; read from the first line of standard input if omitted
+    password: Option<String>,
 }
 
 /// Evaluates the given password and writes its length, entropy and strength level as JSON.
 pub fn run(args: &CheckArgs, out: &mut impl Write) -> Result<()> {
-    let password = args.password.as_str();
+    let password = match &args.password {
+        Some(password) => password.clone(),
+        None => {
+            let stdin = io::stdin();
+            if stdin.is_terminal() {
+                eprint!("Password (input is visible): ");
+            }
+            read_password(&mut stdin.lock())?
+        }
+    };
+    let password = password.as_str();
     let entropy = (strength::entropy(password) * 100.0).round() / 100.0;
 
     writeln!(out, "{{")?;
     writeln!(out, "  \"password\": {},", json_string(password))?;
-    writeln!(out, "  \"length\": {},", password.len())?;
+    writeln!(out, "  \"length\": {},", password.chars().count())?;
     writeln!(out, "  \"entropy_bits\": {entropy},")?;
     writeln!(out, "  \"level\": \"{}\"", strength::check(password))?;
     writeln!(out, "}}")?;
     Ok(())
+}
+
+/// Reads the first line of `input`, without its line ending.
+fn read_password(input: &mut impl BufRead) -> Result<String> {
+    let mut line = String::new();
+    if input.read_line(&mut line)? == 0 {
+        return Err("no password given on standard input".into());
+    }
+    let line = line.strip_suffix('\n').unwrap_or(&line);
+    Ok(line.strip_suffix('\r').unwrap_or(line).to_string())
 }
 
 /// Encodes `s` as a JSON string literal, including the surrounding quotes.
@@ -70,6 +92,26 @@ mod tests {
 }
 "#;
         assert_eq!(out, want);
+    }
+
+    #[test]
+    fn check_counts_characters_instead_of_bytes() {
+        let out = run(&["passgen", "check", "日本語"]).unwrap();
+        assert!(out.contains("\"length\": 3,"), "{out}");
+    }
+
+    #[test]
+    fn read_password_takes_the_first_line() {
+        for (input, want) in [
+            ("secret", "secret"),
+            ("secret\n", "secret"),
+            ("secret\r\nnext\n", "secret"),
+            (" a b \n", " a b "),
+            ("\n", ""),
+        ] {
+            assert_eq!(read_password(&mut input.as_bytes()).unwrap(), want);
+        }
+        assert!(read_password(&mut "".as_bytes()).is_err());
     }
 
     #[test]

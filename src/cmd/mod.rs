@@ -12,12 +12,8 @@ pub use root::Cli;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-fn ensure_count(count: usize) -> Result<()> {
-    if count < 1 {
-        return Err("count must be at least 1".into());
-    }
-    Ok(())
-}
+/// Largest value accepted by the `--count` options, to keep memory use reasonable.
+const MAX_COUNT: i64 = 100_000;
 
 #[cfg(test)]
 mod tests {
@@ -43,11 +39,14 @@ mod tests {
             &["passgen", "-l", "0"][..],
             &["passgen", "-l", "3"],
             &["passgen", "-n", "0"],
+            &["passgen", "-l", "1025"],
+            &["passgen", "-l", "18446744073709551615"],
+            &["passgen", "-n", "100001"],
             &["passgen", "-r", "foo"],
             &["passgen", "-s", "foo"],
             &["passgen", "uid", "foo"],
             &["passgen", "uid", "v4", "-n", "0"],
-            &["passgen", "check"],
+            &["passgen", "uid", "v4", "-n", "100001"],
             &["passgen", "-n", "5", "uid", "v4"],
         ] {
             assert!(run(args).is_err(), "{args:?} should fail");

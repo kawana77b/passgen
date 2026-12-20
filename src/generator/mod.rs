@@ -24,10 +24,11 @@ pub struct Config {
 
 /// Generates a single password based on the provided configuration.
 ///
-/// Every character group of the rule appears at least once. Returns an error if
+/// Every character group of the rule appears at least once, and all passwords that
+/// satisfy this are equally likely. Returns an error if
 /// the length is too short for that, or if the OS random source fails.
 pub fn generate(cfg: &Config) -> Result<String, Box<dyn Error>> {
-    let mut groups = cfg.rule.info().groups(cfg.symbol_set.info());
+    let groups = cfg.rule.info().groups(cfg.symbol_set.info());
 
     if cfg.length < groups.len() {
         return Err(format!(
@@ -37,22 +38,21 @@ pub fn generate(cfg: &Config) -> Result<String, Box<dyn Error>> {
         .into());
     }
 
+    // Draw every character from the full charset and start over if a group is missing.
+    // Unlike placing one character per group first, this keeps every valid password
+    // equally likely. The groups are disjoint, so a valid one always exists.
     let charset = groups.concat();
-
-    // Shuffle the groups over the first positions so each one is guaranteed to appear.
-    for i in (1..groups.len()).rev() {
-        groups.swap(i, random::below(i + 1)?);
+    loop {
+        let password = (0..cfg.length)
+            .map(|_| random::pick(&charset))
+            .collect::<Result<String, _>>()?;
+        if groups
+            .iter()
+            .all(|group| password.contains(|c| group.contains(c)))
+        {
+            return Ok(password);
+        }
     }
-
-    let mut password = String::with_capacity(cfg.length);
-    for group in &groups {
-        password.push(random::pick(group)?);
-    }
-    // Fill the remaining positions from the full charset.
-    for _ in groups.len()..cfg.length {
-        password.push(random::pick(&charset)?);
-    }
-    Ok(password)
 }
 
 /// Generates `cfg.count` passwords based on the provided configuration.
@@ -106,5 +106,37 @@ mod tests {
             count: 10,
         };
         assert_eq!(generate_n(&cfg).unwrap().len(), 10);
+    }
+
+    #[test]
+    fn minimum_length_contains_every_group() {
+        let cfg = Config {
+            length: 4,
+            rule: Rule::Full,
+            symbol_set: SymbolSet::Safe,
+            count: 100,
+        };
+        for got in generate_n(&cfg).unwrap() {
+            for group in [LOWER_CHARS, UPPER_CHARS, DIGIT_CHARS, "-_."] {
+                assert!(got.contains(|c| group.contains(c)), "{got:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn first_character_is_not_biased_toward_small_groups() {
+        let cfg = Config {
+            length: 16,
+            rule: Rule::Full,
+            symbol_set: SymbolSet::Common,
+            count: 10_000,
+        };
+        let digits = generate_n(&cfg)
+            .unwrap()
+            .iter()
+            .filter(|p| p.starts_with(|c: char| c.is_ascii_digit()))
+            .count();
+        // About 15% is expected. Reserving a leading position per group would give 25%.
+        assert!((1_200..1_800).contains(&digits), "{digits}");
     }
 }

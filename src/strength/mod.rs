@@ -14,6 +14,10 @@ const POOLS: [&str; 4] = [
     "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~", // printable ASCII symbols (RFC 4086)
 ];
 
+/// Assumed pool size for non-ASCII characters. Their real pool is unknown, so this is a
+/// deliberately low estimate compared to the size of Unicode.
+const NON_ASCII_POOL_SIZE: usize = 100;
+
 /// Returns the estimated entropy of the password in bits.
 ///
 /// Formula: `H = L_eff × log2(N)`
@@ -29,14 +33,20 @@ const POOLS: [&str; 4] = [
 /// consisting entirely of one character (e.g. "aaaa…") therefore scores much
 /// lower than one with the same length but all distinct characters.
 ///
-/// The base formula and pool sizes follow RFC 4086 "Randomness Requirements for
+/// The estimate only looks at which characters are used, so it overrates dictionary
+/// words and sequences such as "abcdefgh".
+///
+/// The base formula and ASCII pool sizes follow RFC 4086 "Randomness Requirements for
 /// Security" (Section 8.1): <https://www.rfc-editor.org/rfc/rfc4086#section-8.1>
 pub fn entropy(password: &str) -> f64 {
-    let pool_size: usize = POOLS
+    let mut pool_size: usize = POOLS
         .iter()
         .filter(|pool| password.contains(|c| pool.contains(c)))
         .map(|pool| pool.len())
         .sum();
+    if !password.is_ascii() {
+        pool_size += NON_ASCII_POOL_SIZE;
+    }
     if pool_size == 0 {
         return 0.0;
     }
@@ -90,6 +100,8 @@ mod tests {
             ("aaaaaaaaaaaaaaaa", 26, 8.5),
             // unique=5, repeated=5
             ("aabbccddee", 26, 7.5),
+            ("日本語", 100, 3.0),
+            ("日本語abc", 126, 6.0),
         ];
         for (password, pool, effective) in tests {
             let want = effective * f64::from(pool).log2();

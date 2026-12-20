@@ -3,7 +3,7 @@
 A cross-platform CLI tool for generating cryptographically secure random passwords and unique IDs.
 
 - Passwords are generated using the OS-provided CSPRNG
-- Each character group (lowercase, uppercase, digits, symbols) is guaranteed to appear at least once
+- Each character group (lowercase, uppercase, digits, symbols) is guaranteed to appear at least once, at unpredictable positions
 - Strength evaluated by entropy (bits) based on RFC 4086 and NIST SP 800-63B
 - Single binary, no runtime dependencies
 - Supports Windows (x86_64) / macOS (Apple Silicon) / Linux (x86_64, arm64)
@@ -67,10 +67,10 @@ passgen -c
 
 | Flag              | Short | Default  | Description                                             |
 | ----------------- | ----- | -------- | ------------------------------------------------------- |
-| `--length`        | `-l`  | `16`     | Password length                                         |
+| `--length`        | `-l`  | `16`     | Password length (1-1024)                                |
 | `--rule`          | `-r`  | `full`   | Generation rule (see below)                             |
 | `--symbol-set`    | `-s`  | `common` | Symbol set when using `--rule=full`                     |
-| `--count`         | `-n`  | `10`     | Number of passwords to generate                         |
+| `--count`         | `-n`  | `10`     | Number of passwords to generate (1-100000)              |
 | `--show-strength` | `-S`  | `false`  | Show entropy-based strength level next to each password |
 | `--clip`          | `-c`  | `false`  | Copy the strongest password to the clipboard            |
 
@@ -113,6 +113,12 @@ passgen check "myPassword123!"
 }
 ```
 
+A password given as an argument can remain in the shell history and is visible in the process list. Omit the argument to read the first line of standard input instead:
+
+```sh
+passgen check < password.txt
+```
+
 Strength levels are based on entropy (bits):
 
 | Level       | Entropy      |
@@ -123,6 +129,9 @@ Strength levels are based on entropy (bits):
 | very strong | ≥ 80 bits    |
 
 Please note that this is a kind of score and is not strictly based on professional information engineering.
+
+> [!WARNING]
+> The score only considers the kinds and number of characters. It does not detect dictionary words, sequences or leaked passwords, so guessable passwords such as `Password123!` can still be rated `strong`.
 
 ---
 
@@ -146,9 +155,9 @@ passgen uid v4 -n 5
 
 #### Flags
 
-| Flag      | Short | Default | Description               |
-| --------- | ----- | ------- | ------------------------- |
-| `--count` | `-n`  | `10`    | Number of IDs to generate |
+| Flag      | Short | Default | Description                          |
+| --------- | ----- | ------- | ------------------------------------ |
+| `--count` | `-n`  | `10`    | Number of IDs to generate (1-100000) |
 
 ---
 
