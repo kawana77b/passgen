@@ -1,6 +1,7 @@
 mod clipboard;
 mod cmd;
 mod generator;
+mod passphrase;
 mod random;
 mod strength;
 mod uid;

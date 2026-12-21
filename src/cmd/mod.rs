@@ -3,6 +3,7 @@
 mod check;
 mod completion;
 mod list_rules;
+mod phrase;
 mod root;
 mod uid;
 
@@ -44,6 +45,10 @@ mod tests {
             &["passgen", "-n", "100001"],
             &["passgen", "-r", "foo"],
             &["passgen", "-s", "foo"],
+            &["passgen", "phrase", "-w", "0"],
+            &["passgen", "phrase", "-w", "101"],
+            &["passgen", "phrase", "-n", "0"],
+            &["passgen", "phrase", "--space", "--sep", "_"],
             &["passgen", "uid", "foo"],
             &["passgen", "uid", "v4", "-n", "0"],
             &["passgen", "uid", "v4", "-n", "100001"],

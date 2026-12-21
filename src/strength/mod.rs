@@ -58,29 +58,9 @@ pub fn entropy(password: &str) -> f64 {
     effective_length * (pool_size as f64).log2()
 }
 
-/// Evaluates the strength of the given password.
-///
-/// Strength thresholds are based on entropy in bits, derived from the guidance in
-/// NIST SP 800-63B (Section 5.1.1) and the general industry convention for
-/// minimum acceptable entropy in authentication contexts:
-///
-/// ```text
-/// < 40 bits  → Weak        (insufficient for most uses)
-/// 40–59 bits → Fair        (acceptable for low-risk contexts)
-/// 60–79 bits → Strong      (recommended for general use)
-/// ≥ 80 bits  → Very Strong (suitable for high-security contexts)
-/// ```
-///
-/// See:
-///   - NIST SP 800-63B: <https://pages.nist.gov/800-63-3/sp800-63b.html>
-///   - RFC 4086:        <https://www.rfc-editor.org/rfc/rfc4086>
+/// Evaluates the strength of the given password from its estimated entropy.
 pub fn check(password: &str) -> Level {
-    match entropy(password) {
-        e if e >= 80.0 => Level::VeryStrong,
-        e if e >= 60.0 => Level::Strong,
-        e if e >= 40.0 => Level::Fair,
-        _ => Level::Weak,
-    }
+    Level::from_entropy(entropy(password))
 }
 
 #[cfg(test)]
