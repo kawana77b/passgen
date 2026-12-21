@@ -4,7 +4,7 @@ A cross-platform CLI tool for generating cryptographically secure random passwor
 
 - Passwords are generated using the OS-provided CSPRNG
 - Each character group (lowercase, uppercase, digits, symbols) is guaranteed to appear at least once, at unpredictable positions
-- Strength evaluated by entropy (bits) based on RFC 4086 and NIST SP 800-63B
+- Strength estimated by entropy (bits), with rule-of-thumb levels
 - Single binary, no runtime dependencies
 - Supports Windows (x86_64) / macOS (Apple Silicon) / Linux (x86_64, arm64)
 

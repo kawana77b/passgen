@@ -12,9 +12,7 @@ pub enum Level {
 impl Level {
     /// Returns the level for the given entropy in bits.
     ///
-    /// Thresholds are derived from the guidance in NIST SP 800-63B (Section 5.1.1) and
-    /// the general industry convention for minimum acceptable entropy in
-    /// authentication contexts:
+    /// The thresholds are this tool's own rule of thumb, not taken from a standard:
     ///
     /// ```text
     /// < 40 bits  → Weak        (insufficient for most uses)
@@ -22,10 +20,6 @@ impl Level {
     /// 60–79 bits → Strong      (recommended for general use)
     /// ≥ 80 bits  → Very Strong (suitable for high-security contexts)
     /// ```
-    ///
-    /// See:
-    ///   - NIST SP 800-63B: <https://pages.nist.gov/800-63-3/sp800-63b.html>
-    ///   - RFC 4086:        <https://www.rfc-editor.org/rfc/rfc4086>
     pub fn from_entropy(bits: f64) -> Self {
         match bits {
             e if e >= 80.0 => Level::VeryStrong,
