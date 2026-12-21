@@ -4,7 +4,10 @@ use clap::{ArgAction, Args, Parser, Subcommand, value_parser};
 
 use super::{MAX_COUNT, Result, check, completion, list_rules, phrase, uid};
 use crate::generator::{self, Config, Rule, SymbolSet};
-use crate::{clipboard, strength};
+use crate::{
+    clipboard,
+    strength::{self, Level},
+};
 
 /// Largest accepted password length.
 const MAX_LENGTH: i64 = 1024;
@@ -114,17 +117,20 @@ impl Cli {
 }
 
 fn generate(args: &GenerateArgs, out: &mut impl Write) -> Result<()> {
-    let mut passwords = generator::generate_n(&Config {
+    let cfg = Config {
         length: args.length as usize,
         rule: args.rule,
         symbol_set: args.symbol_set,
         count: args.count as usize,
-    })?;
+    };
+    let mut passwords = generator::generate_n(&cfg)?;
     passwords.sort_by(|a, b| strength::entropy(b).total_cmp(&strength::entropy(a)));
+    // Same for all of them. `strength::check` would guess the character set and overrate it.
+    let level = Level::from_entropy(cfg.entropy());
 
     for p in &passwords {
         if args.show_strength {
-            writeln!(out, "{p}  [{}]", strength::check(p))?;
+            writeln!(out, "{p}  [{level}]")?;
         } else {
             writeln!(out, "{p}")?;
         }
@@ -155,5 +161,14 @@ mod tests {
         let out = run(&["passgen", "-n", "50"]).unwrap();
         let entropies: Vec<f64> = out.lines().map(strength::entropy).collect();
         assert!(entropies.is_sorted_by(|a, b| a >= b));
+    }
+
+    #[test]
+    fn strength_is_based_on_the_generation_settings() {
+        // With 70 characters, 13 give 79.1 bits and 14 give 85.3 bits.
+        for (length, level) in [("13", "[strong]"), ("14", "[very strong]")] {
+            let out = run(&["passgen", "-S", "-n", "50", "-l", length]).unwrap();
+            assert!(out.lines().all(|p| p.ends_with(level)), "{out}");
+        }
     }
 }

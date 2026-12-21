@@ -22,13 +22,51 @@ pub struct Config {
     pub count: usize,
 }
 
+impl Config {
+    /// Returns the character groups that must appear in each password.
+    fn groups(&self) -> Vec<&'static str> {
+        self.rule.info().groups(self.symbol_set.info())
+    }
+
+    /// Returns the exact entropy in bits of passwords generated with these settings.
+    ///
+    /// All valid passwords are equally likely, so this is the binary logarithm of their
+    /// number. The length must be large enough for `generate` to succeed.
+    pub fn entropy(&self) -> f64 {
+        let groups = self.groups();
+        let charset_size = groups.concat().len() as f64;
+        let length = self.length as f64;
+
+        // Share of all strings over the charset that contain every group, by
+        // inclusion-exclusion: each `missing` is a bit set of groups left out.
+        let valid_share: f64 = (0..1u32 << groups.len())
+            .map(|missing| {
+                let missing_size: usize = groups
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| missing & (1 << i) != 0)
+                    .map(|(_, group)| group.len())
+                    .sum();
+                let share = (1.0 - missing_size as f64 / charset_size).powf(length);
+                if missing.count_ones() % 2 == 0 {
+                    share
+                } else {
+                    -share
+                }
+            })
+            .sum();
+
+        length * charset_size.log2() + valid_share.log2()
+    }
+}
+
 /// Generates a single password based on the provided configuration.
 ///
 /// Every character group of the rule appears at least once, and all passwords that
 /// satisfy this are equally likely. Returns an error if
 /// the length is too short for that, or if the OS random source fails.
 pub fn generate(cfg: &Config) -> Result<String, Box<dyn Error>> {
-    let groups = cfg.rule.info().groups(cfg.symbol_set.info());
+    let groups = cfg.groups();
 
     if cfg.length < groups.len() {
         return Err(format!(
@@ -121,6 +159,40 @@ mod tests {
                 assert!(got.contains(|c| group.contains(c)), "{got:?}");
             }
         }
+    }
+
+    #[test]
+    fn entropy_is_the_logarithm_of_the_number_of_valid_passwords() {
+        // At the minimum length: orders of the groups * product of the group sizes.
+        let tests = [
+            (Rule::Lower, 16, 26f64.powi(16)),
+            (Rule::Mixed, 3, 52f64.powi(3) - 2.0 * 26f64.powi(3)),
+            (Rule::Alnum, 3, 6.0 * 26.0 * 26.0 * 10.0),
+            (Rule::Full, 4, 24.0 * 26.0 * 26.0 * 10.0 * 3.0),
+        ];
+        for (rule, length, valid) in tests {
+            let cfg = Config {
+                length,
+                rule,
+                symbol_set: SymbolSet::Safe,
+                count: 1,
+            };
+            let got = cfg.entropy();
+            assert!((got - valid.log2()).abs() < 1e-9, "{got}");
+        }
+    }
+
+    #[test]
+    fn entropy_is_finite_for_the_longest_password() {
+        let cfg = Config {
+            length: 1024,
+            rule: Rule::Full,
+            symbol_set: SymbolSet::Full,
+            count: 1,
+        };
+        // Practically every string of this length contains all groups.
+        let want = 1024.0 * 87f64.log2();
+        assert!((cfg.entropy() - want).abs() < 1e-6, "{}", cfg.entropy());
     }
 
     #[test]
