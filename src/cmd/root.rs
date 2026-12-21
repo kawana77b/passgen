@@ -2,7 +2,7 @@ use std::io::Write;
 
 use clap::{ArgAction, Args, Parser, Subcommand, value_parser};
 
-use super::{MAX_COUNT, Result, check, completion, list_rules, uid};
+use super::{MAX_COUNT, Result, check, completion, list_rules, phrase, uid};
 use crate::generator::{self, Config, Rule, SymbolSet};
 use crate::{clipboard, strength};
 
@@ -23,6 +23,9 @@ Examples:
   passgen -r full -s safe          # symbols restricted to -_.
   passgen -r full -s full -l 32    # all symbols, 32 characters
   passgen --show-strength          # show entropy level next to each password
+
+  passgen phrase                   # 10 passphrases of 6 words
+  passgen phrase -w 7 --space      # 7 words separated by spaces
 
   passgen uid v4                   # 10 UUIDs v4
   passgen uid v7 -n 5              # 5 UUIDs v7 (time-sortable)
@@ -90,6 +93,7 @@ enum Command {
     Completion(completion::CompletionArgs),
     /// List available generation rules and symbol sets
     ListRules,
+    Phrase(phrase::PhraseArgs),
     Uid(uid::UidArgs),
 }
 
@@ -101,6 +105,7 @@ impl Cli {
             Some(Command::Check(args)) => check::run(&args, out)?,
             Some(Command::Completion(args)) => completion::run(&args, out)?,
             Some(Command::ListRules) => list_rules::run(out)?,
+            Some(Command::Phrase(args)) => phrase::run(&args, out)?,
             Some(Command::Uid(args)) => uid::run(&args, out)?,
         }
         out.flush()?;

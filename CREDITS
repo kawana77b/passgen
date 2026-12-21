@@ -2,6 +2,21 @@ passgen includes the following third-party software.
 
 ================================================================
 
+Creative Commons Attribution 4.0 International
+
+- EFF large wordlist (https://www.eff.org/dice)
+----------------------------------------------------------------
+
+"EFF's New Wordlists for Random Passphrases" by Joseph Bonneau,
+Electronic Frontier Foundation, is licensed under CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: removed the dice numbers and sorted the words.
+
+The wordlist is provided as is, without warranties of any kind.
+
+================================================================
+
 Boost Software License 1.0
 
 - error-code 3.4.0 (https://github.com/DoumanAsh/error-code)
