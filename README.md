@@ -222,5 +222,5 @@ After changing dependencies, regenerate `CREDITS` with `just credits` (run `just
 ### Release
 
 1. Update `version` in `Cargo.toml` and run `just build` to update `Cargo.lock`.
-2. Commit, then push a matching tag such as `v0.0.3`.
+2. Commit, then push a matching tag such as `v0.0.4`.
 3. GitHub Actions builds the binaries and creates a draft release. Review and publish it.
