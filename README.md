@@ -101,11 +101,11 @@ passgen -c
 Passphrases are easier to remember and type than random characters, for example for a master password or an OS login. Words are picked at random from the [EFF large wordlist](https://www.eff.org/dice) (7776 words, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 
 ```sh
-# Default: 10 passphrases, 6 words separated by hyphens
+# Default: 10 passphrases, 7 words separated by hyphens
 passgen phrase
 
 # Specify the number of words and the separator
-passgen phrase -w 7 --sep _
+passgen phrase -w 8 --sep _
 
 # Separate words with spaces
 passgen phrase --space
@@ -119,7 +119,7 @@ passgen phrase --capitalize --number
 
 | Flag              | Short | Default | Description                                               |
 | ----------------- | ----- | ------- | --------------------------------------------------------- |
-| `--words`         | `-w`  | `6`     | Number of words (1-100)                                   |
+| `--words`         | `-w`  | `7`     | Number of words (1-100)                                   |
 | `--sep`           |       | `-`     | Text placed between words                                 |
 | `--space`         | `-s`  | `false` | Separate words with spaces, same as `--sep " "`           |
 | `--capitalize`    |       | `false` | Capitalize the first letter of each word                  |
@@ -128,7 +128,7 @@ passgen phrase --capitalize --number
 | `--show-strength` | `-S`  | `false` | Show entropy-based strength level next to each passphrase |
 | `--clip`          | `-c`  | `false` | Copy the first passphrase to the clipboard                |
 
-Each word adds about 12.9 bits of entropy and `--number` adds about 3.3 bits. The default of 6 words gives about 77.5 bits (`strong`), and 7 words give about 90.5 bits (`very strong`).
+Each word adds about 12.9 bits of entropy and `--number` adds about 3.3 bits. The default of 7 words gives about 90.5 bits (`very strong`), and 6 words give about 77.5 bits (`strong`).
 
 ---
 

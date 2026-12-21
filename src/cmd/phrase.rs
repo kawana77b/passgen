@@ -11,8 +11,8 @@ const MAX_WORDS: i64 = 100;
 
 const EXAMPLES: &str = "\
 Examples:
-  passgen phrase                         # 10 passphrases of 6 words
-  passgen phrase -w 7                    # 7 words
+  passgen phrase                         # 10 passphrases of 7 words
+  passgen phrase -w 8                    # 8 words
   passgen phrase -s                      # separate words with spaces
   passgen phrase --sep _                 # separate words with underscores
   passgen phrase --capitalize --number   # for sites requiring uppercase and digits";
@@ -22,7 +22,7 @@ Examples:
 #[command(after_help = EXAMPLES)]
 pub struct PhraseArgs {
     /// Number of words (1-100)
-    #[arg(short, long, default_value_t = 6, value_parser = value_parser!(u32).range(1..=MAX_WORDS))]
+    #[arg(short, long, default_value_t = 7, value_parser = value_parser!(u32).range(1..=MAX_WORDS))]
     words: u32,
 
     /// Text placed between words
@@ -96,7 +96,7 @@ mod tests {
         let out = run(&["passgen", "phrase"]).unwrap();
         assert_eq!(out.lines().count(), 10);
         // A few words contain a hyphen themselves.
-        assert!(out.lines().all(|p| p.split('-').count() >= 6));
+        assert!(out.lines().all(|p| p.split('-').count() >= 7));
     }
 
     #[test]

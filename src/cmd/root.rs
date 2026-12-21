@@ -24,8 +24,8 @@ Examples:
   passgen -r full -s full -l 32    # all symbols, 32 characters
   passgen --show-strength          # show entropy level next to each password
 
-  passgen phrase                   # 10 passphrases of 6 words
-  passgen phrase -w 7 --space      # 7 words separated by spaces
+  passgen phrase                   # 10 passphrases of 7 words
+  passgen phrase -w 8 --space      # 8 words separated by spaces
 
   passgen uid v4                   # 10 UUIDs v4
   passgen uid v7 -n 5              # 5 UUIDs v7 (time-sortable)
